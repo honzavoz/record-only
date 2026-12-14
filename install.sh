@@ -73,8 +73,14 @@ check_writable() {
   [[ -d $dir && -w $dir ]] || fail "Do $dir nemůžu zapisovat. Použij DMG, nebo se přihlas jako správce Macu."
 }
 
+# Běží jen aplikace sama: její program bez dalších slov. Claude a Codex nechávají běžet
+# `meetily mcp` z téhož programu, dokud jsou otevřené, a příkazový řádek ho spouští s příkazem.
+# To není aplikace a aplikaci jde vyměnit i pod nimi, protože pojedou dál s programem, se kterým
+# začaly. Cesta se do vzoru dává se zneškodněnými znaky, které by vzor četl jinak.
 check_not_running() {
-  if pgrep -f "$dir/Meetily.app/Contents/MacOS/" >/dev/null 2>&1; then
+  local binary
+  binary=$(printf '%s' "$dir/Meetily.app/Contents/MacOS/meetily" | sed 's/[][(){}.^$*+?|\\]/\\&/g')
+  if pgrep -f "^$binary\$" >/dev/null 2>&1; then
     fail 'Record Only teď běží. Ukonči ho v liště nahoře (Ukončit aplikaci) a spusť příkaz znovu.'
   fi
 }
