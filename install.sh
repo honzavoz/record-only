@@ -15,6 +15,9 @@ agreed=
 work=
 staged=
 old=
+left=
+packing=
+packed=
 
 say() {
   printf '%s\n' "$1" >&2
@@ -35,9 +38,18 @@ put_back() {
   old=
 }
 
+# Uklidí, co jde, i když se něco z toho nepovede: set -e ani další přerušení úklid neukončí v půlce
+# a z hotové instalace neudělají neúspěch. Stažené smaže i se složkami, do kterých se nesmí zapisovat,
+# třeba ve staré aplikaci, která se tam přesunula.
 cleanup() {
+  trap '' HUP INT TERM
+  set +e
   put_back
-  if [[ -n $work ]]; then rm -rf "$work"; fi
+  if [[ -n $left ]]; then tell_left; fi
+  if [[ -n $work ]]; then
+    chmod -R u+w "$work" 2>/dev/null
+    rm -rf "$work" 2>/dev/null
+  fi
   if [[ -n $staged ]]; then rm -rf "$staged"; fi
 }
 
@@ -164,21 +176,61 @@ stage() {
     || fail 'Aplikaci se nepodařilo zkopírovat, nic se nenainstalovalo.'
 }
 
-# První volné z „JMÉNO.app“, „JMÉNO 2.app“, „JMÉNO 3.app“… ve složce.
+# První volné z „JMÉNO.app“, „JMÉNO 2.app“, „JMÉNO 3.app“… ve složce, s jinou příponou místo app,
+# když je dána.
 free_name() {
-  local folder=$1 name=$2 target n=2
-  target=$folder/$name.app
+  local folder=$1 name=$2 extension=${3:-app} target n=2
+  target=$folder/$name.$extension
   while [[ -e $target || -L $target ]]; do
-    target="$folder/$name $n.app"
+    target="$folder/$name $n.$extension"
     n=$((n + 1))
   done
   printf '%s\n' "$target"
 }
 
-# Stará aplikace jde do Koše a nová na její místo. Když ji Koš nevezme, zůstane vedle jako
-# „Meetily (stará verze)“ a skript řekne kde. Když se přesun nové nepovede nebo se výměna přeruší,
-# vrátí se stará zpátky (put_back). Aplikace, která se tu objevila během stahování, se taky nejdřív
-# ptá.
+# Jestli jsou obě složky na jednom disku, takže mv mezi nimi jen přejmenuje.
+same_disk() {
+  local first second
+  first=$(stat -f %d "$1" 2>/dev/null) && second=$(stat -f %d "$2" 2>/dev/null) && [[ -n $first && $first == "$second" ]]
+}
+
+# Zabalí starou aplikaci, kterou Koš nevzal, do zipu vedle nové a odklidí ji s ostatním, co skript
+# stáhl. Dvě aplikace s jedním identifikátorem by od macOS mohly dostat povolení a spouštění, které
+# patří nové. Balí, jen když je stažené na stejném disku: jinam by ji mv kopíroval a mazal a mazání,
+# které se nedokončí, by nechalo napůl smazanou aplikaci.
+pack_left() {
+  if same_disk "$dir" "$work"; then
+    packing=$(free_name "$dir" 'Meetily (stará verze)' zip)
+    say 'Balím starou aplikaci…'
+    # Zip vzniká ve staženém a vedle nové se objeví až celý, jedním přejmenováním.
+    if ditto -c -k --sequesterRsrc --zlibCompressionLevel 1 --keepParent "$left" "$work/stará verze.zip" 2>/dev/null \
+      && mv "$work/stará verze.zip" "$packing" 2>/dev/null; then
+      packed=yes
+      mv "$left" "$work/stará verze" 2>/dev/null || true
+    fi
+  fi
+  tell_left
+}
+
+# Řekne, kde stará aplikace, kterou Koš nevzal, je. Odklizená je jen, když už je zip celý, a pak
+# zůstane zip. Když je pořád na svém místě, zip se smaže, ať je celý, nebo ne, a zůstane ona. Volá
+# se i při přerušení, takže ani to nenechá nedobalený zip ani starou aplikaci bez slova.
+tell_left() {
+  if [[ $packed == yes && ! -e $left ]]; then
+    say "Starou aplikaci se nepovedlo přesunout do Koše, a tak je zabalená v $packing. Až ji nebudeš potřebovat, přetáhni ji do Koše."
+  else
+    if [[ -n $packing ]]; then rm -f "$packing" 2>/dev/null || true; fi
+    say "Starou aplikaci se nepovedlo přesunout do Koše. Zůstala v $left, přetáhni ji do Koše."
+  fi
+  left=
+  packing=
+  packed=
+}
+
+# Stará aplikace jde do Koše a nová na její místo. Když ji Koš nevezme, zůstane vedle zabalená
+# v zipu, nebo když ani to nejde, jako „Meetily (stará verze)“, a skript řekne kde. Když se přesun
+# nové nepovede nebo se výměna přeruší, vrátí se stará zpátky (put_back). Aplikace, která se tu
+# objevila během stahování, se taky nejdřív ptá.
 put_in_place() {
   local unwritable="Do $dir nemůžu zapisovat. Použij DMG, nebo se přihlas jako správce Macu." trashed=
   if [[ -e $dir/Meetily.app ]]; then
@@ -197,11 +249,14 @@ put_in_place() {
     put_back
     fail "$unwritable"
   fi
+  # Nová je na místě, takže put_back už nemá co vracet. Stará, kterou Koš nevzal, zůstala vedle.
+  if [[ $trashed != yes ]]; then left=$old; fi
   staged=
+  old=
   if [[ $trashed == yes ]]; then
     say 'Stará aplikace je v Koši.'
-  elif [[ -n $old ]]; then
-    say "Starou aplikaci se nepovedlo přesunout do Koše. Zůstala v $old, přetáhni ji do Koše."
+  elif [[ -n $left ]]; then
+    pack_left
   fi
 }
 
