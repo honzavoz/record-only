@@ -3,6 +3,10 @@
 Record Only nahrává hovory na Macu, ať jsou v Meetu, Teams, Zoomu nebo jinde, a přímo v Macu je
 přepíše na text. Z přepisu pak napíše zápis s úkoly. Nahrávky i přepisy se ukládají jen v tvém Macu.
 
+[![Stáhnout pro Mac](stahnout-pro-mac.svg)](https://github.com/honzavoz/record-only/releases/latest/download/Record-Only.dmg)
+
+Mac s čipem M1 nebo novějším, macOS 14.2 nebo novější.
+
 ## Co potřebuješ
 
 - Mac s čipem M1 nebo novějším (M2, M3, M4…).
@@ -12,13 +16,16 @@ přepíše na text. Z přepisu pak napíše zápis s úkoly. Nahrávky i přepis
 
 Vyber si jednu ze dvou cest. V Aplikacích se Record Only jmenuje Meetily, v liště nahoře Record Only.
 
-### A. Z DMG
+### A. Ze staženého souboru
 
-1. Stáhni si soubor `.dmg` z [poslední verze](https://github.com/honzavoz/record-only/releases/latest).
-2. Otevři ho a přetáhni Meetily do složky Aplikace.
-3. Otevři Meetily z Aplikací. macOS napíše, že aplikaci nemůže ověřit, a nespustí ji.
-4. Otevři Nastavení systému › Soukromí a zabezpečení, sjeď dolů a klikni na „Přesto otevřít“.
-   Když to macOS bude chtít, potvrď to heslem nebo Touch ID.
+Klikni na tlačítko Stáhnout pro Mac nahoře. Stáhne se soubor `Record-Only.dmg`, najdeš ho ve
+Stažených souborech. Otevři ho dvojklikem, ukáže se okno s Meetily. Dál:
+
+1. Otevři Meetily dvojklikem.
+2. Napoprvé ho macOS zastaví. Otevři Nastavení systému › Soukromí a zabezpečení, sjeď dolů a klikni na
+   Přesto otevřít. Potvrď to heslem nebo Touch ID, a když se macOS zeptá ještě jednou, klikni znovu na
+   Přesto otevřít. Kdyby se Meetily neotevřel, otevři ho znovu dvojklikem.
+3. Meetily se sám přesune do Aplikací a provede tě nastavením.
 
 Stačí to udělat jednou.
 
@@ -77,8 +84,8 @@ Groq nebo OpenRouter).
 ## Pozor na původní Meetily
 
 Record Only vychází z aplikace Meetily a v Aplikacích se jmenuje stejně. Jestli tam máš
-původní Meetily, Record Only ho nahradí. Příkaz v Terminálu se na to předem zeptá, u DMG se zeptá
-Finder.
+původní Meetily, Record Only ho nahradí. Příkaz v Terminálu se na to předem zeptá. Při instalaci ze
+staženého souboru ti okno řekne, co dělat: přetáhni původní Meetily do Koše a klikni na Pokračovat.
 
 ## Soukromí
 
